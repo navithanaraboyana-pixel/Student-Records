@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard · Student Records{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <div>
+        <div class="section-kicker"><span class="kicker-dot"></span> Overview</div>
+        <h2 class="page-title">Student records</h2>
+        <p class="page-subtitle">A clear view of your student community and academic progress.</p>
+    </div>
+    <a href="{% url 'add_student' %}" class="btn btn-gradient">
+        <i class="fa-solid fa-plus" aria-hidden="true"></i> Add student
+    </a>
+</section>
+
+<section class="stats-grid" aria-label="Student statistics">
+    <article class="stat-card stat-card-lavender">
+        <div class="stat-card-top">
+            <span class="stat-icon"><i class="fa-solid fa-users" aria-hidden="true"></i></span>
+            <span class="stat-label">Total students</span>
+        </div>
+        <div class="stat-value">{{ total_students }}</div>
+        <div class="stat-caption"><i class="fa-solid fa-chart-line" aria-hidden="true"></i> Enrolled records</div>
+        <span class="stat-decoration" aria-hidden="true"><i class="fa-solid fa-users"></i></span>
+    </article>
+    <article class="stat-card stat-card-blue">
+        <div class="stat-card-top">
+            <span class="stat-icon"><i class="fa-solid fa-person" aria-hidden="true"></i></span>
+            <span class="stat-label">Male students</span>
+        </div>
+        <div class="stat-value">{{ male_students }}</div>
+        <div class="stat-caption">Current student records</div>
+        <span class="stat-decoration" aria-hidden="true"><i class="fa-solid fa-person"></i></span>
+    </article>
+    <article class="stat-card stat-card-pink">
+        <div class="stat-card-top">
+            <span class="stat-icon"><i class="fa-solid fa-person-dress" aria-hidden="true"></i></span>
+            <span class="stat-label">Female students</span>
+        </div>
+        <div class="stat-value">{{ female_students }}</div>
+        <div class="stat-caption">Current student records</div>
+        <span class="stat-decoration" aria-hidden="true"><i class="fa-solid fa-person-dress"></i></span>
+    </article>
+    <article class="stat-card stat-card-mint">
+        <div class="stat-card-top">
+            <span class="stat-icon"><i class="fa-solid fa-award" aria-hidden="true"></i></span>
+            <span class="stat-label">Average marks</span>
+        </div>
+        <div class="stat-value">{% if average_marks != None %}{{ average_marks|floatformat:1 }}{% else %}—{% endif %}<span class="stat-unit">{% if average_marks != None %}/100{% endif %}</span></div>
+        <div class="stat-caption">Across all student records</div>
+        <span class="stat-decoration" aria-hidden="true"><i class="fa-solid fa-award"></i></span>
+    </article>
+</section>
+
+<section class="records-panel" id="student-records">
+    <div class="records-heading">
+        <div>
+            <h3 class="panel-title">All students</h3>
+            <p class="panel-subtitle">Search, review, and manage student records.</p>
+        </div>
+        <span class="record-count"><i class="fa-regular fa-address-card" aria-hidden="true"></i> {{ total_students }} records</span>
+    </div>
+
+    <form method="get" action="{% url 'student_list' %}" class="search-form" role="search">
+        <div class="search-field">
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            <label for="student-search" class="visually-hidden">Search by name or roll number</label>
+            <input type="search" id="student-search" name="q" value="{{ query|default:'' }}"
+                   class="form-control" placeholder="Search name or roll number..." autocomplete="off">
+            {% if query %}
+                <a class="search-clear" href="{% url 'student_list' %}" aria-label="Clear search">
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </a>
+            {% endif %}
+        </div>
+        <button type="submit" class="btn btn-search">Search</button>
+    </form>
+
+    {% if students %}
+        <div class="table-responsive student-table-wrap">
+            <table class="table student-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">Student</th>
+                        <th scope="col">Roll number</th>
+                        <th scope="col">Age / gender</th>
+                        <th scope="col">Department</th>
+                        <th scope="col">Contact</th>
+                        <th scope="col">Marks</th>
+                        <th scope="col" class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in students %}
+                    <tr>
+                        <td>
+                            <div class="student-identity">
+                                <span class="student-avatar">{{ student.student_name|slice:":1"|upper }}</span>
+                                <span class="student-primary">{{ student.student_name }}</span>
+                            </div>
+                        </td>
+                        <td><span class="roll-number">{{ student.roll_number }}</span></td>
+                        <td>
+                            <span class="table-primary-text">{{ student.age }} years</span>
+                            <span class="table-secondary-text">{{ student.gender }}</span>
+                        </td>
+                        <td><span class="department-pill">{{ student.department }}</span></td>
+                        <td>
+                            <a class="contact-link" href="mailto:{{ student.email }}">{{ student.email }}</a>
+                            <span class="table-secondary-text">{{ student.phone }}</span>
+                        </td>
+                        <td><span class="marks-pill">{{ student.marks|floatformat:1 }}%</span></td>
+                        <td>
+                            <div class="table-actions">
+                                <a href="{% url 'edit_student' student.id %}" class="action-button action-edit"
+                                   aria-label="Edit {{ student.student_name }}" title="Edit student">
+                                    <i class="fa-regular fa-pen-to-square" aria-hidden="true"></i>
+                                </a>
+                                <form method="post" action="{% url 'delete_student' student.id %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="action-button action-delete"
+                                            aria-label="Delete {{ student.student_name }}" title="Delete student"
+                                            onclick="return confirm('Delete this student?');">
+                                        <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% elif query %}
+        <div class="empty-state">
+            <span class="empty-state-icon"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
+            <h4>No matching students</h4>
+            <p>No records match “{{ query }}”. Try another name or roll number.</p>
+            <a href="{% url 'student_list' %}" class="btn btn-soft">Clear search</a>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <span class="empty-state-icon"><i class="fa-solid fa-user-graduate" aria-hidden="true"></i></span>
+            <h4>Your student list starts here</h4>
+            <p>Add your first student to begin managing records and tracking progress.</p>
+            <a href="{% url 'add_student' %}" class="btn btn-gradient">
+                <i class="fa-solid fa-plus" aria-hidden="true"></i> Add first student
+            </a>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}
